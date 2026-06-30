@@ -1,0 +1,6 @@
+"$schema" = "https://conductor.build/schemas/settings.repo.schema.json"
+
+[scripts]
+setup = "npm install"
+run = "npm run dev -- --port ${CONDUCTOR_PORT:-3000}"
+run_mode = "concurrent"
