@@ -13,6 +13,7 @@ import {
 import { Recipe, RecipeSummary } from "@/lib/constants";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import Button from "@/components/ui/Button";
+import ShareRecipe from "@/components/ui/ShareRecipe";
 
 interface RecipeDetailContentProps {
   recipe: Recipe;
@@ -133,6 +134,14 @@ export default function RecipeDetailContent({
             <p className="text-lg text-[var(--color-charcoal-light)] max-w-2xl mx-auto">
               {renderInstructionText(recipe.summary)}
             </p>
+            <div className="mt-6 flex justify-center">
+              <ShareRecipe
+                id={recipe.id}
+                title={recipe.title}
+                summary={recipe.summary}
+                imageUrl={recipe.main_photo}
+              />
+            </div>
           </motion.div>
         </div>
       </section>

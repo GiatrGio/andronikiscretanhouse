@@ -26,6 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: `${recipe.title} | Androniki's Cretan House`,
       description: recipe.summary,
       type: "article",
+      ...(recipe.main_photo ? { images: [recipe.main_photo] } : {}),
     },
   };
 }
