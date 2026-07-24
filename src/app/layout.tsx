@@ -90,7 +90,29 @@ export default function RootLayout({
       <head>
         <LocalBusinessJsonLd />
         <CookingClassJsonLd />
-        <script defer src="https://umami-one-pink-23.vercel.app/script.js" data-website-id="5e5281e1-f31d-465a-8feb-af4b3ab6bf7b" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.umamiBeforeSend = function (_type, payload) {
+                if (
+                  navigator.webdriver ||
+                  /HeadlessChrome|PhantomJS|Lighthouse/i.test(navigator.userAgent)
+                ) {
+                  return false;
+                }
+
+                return payload;
+              };
+            `,
+          }}
+        />
+        <script
+          defer
+          src="https://umami-one-pink-23.vercel.app/script.js"
+          data-website-id="5e5281e1-f31d-465a-8feb-af4b3ab6bf7b"
+          data-domains="andronikiscretanhouse.com,www.andronikiscretanhouse.com"
+          data-before-send="umamiBeforeSend"
+        />
       </head>
       <body className="antialiased min-h-screen flex flex-col">
         <Header />
