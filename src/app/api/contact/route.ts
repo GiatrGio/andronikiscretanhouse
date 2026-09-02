@@ -49,15 +49,21 @@ export async function POST(request: Request) {
       );
     }
 
-    // Format preferred dates for display
+    // Format preferred dates for display. They arrive as calendar dates
+    // (YYYY-MM-DD), so format them in UTC to keep the day the customer picked.
     const formatPreferredDates = (dates?: string[]) => {
       if (!dates || dates.length === 0) return 'Not specified';
-      return dates.map(date => new Date(date).toLocaleDateString('en-US', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      })).join('<br>');
+      return dates.map(date => {
+        const parsed = new Date(`${date.slice(0, 10)}T00:00:00Z`);
+        if (Number.isNaN(parsed.getTime())) return date;
+        return parsed.toLocaleDateString('en-US', {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          timeZone: 'UTC'
+        });
+      }).join('<br>');
     };
 
     // Send email notification using Resend

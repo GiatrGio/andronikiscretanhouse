@@ -220,10 +220,11 @@ export default function BookNowContent() {
     setErrorMessage("");
 
     try {
-      // Format dates to ISO strings for API
+      // Send calendar dates as YYYY-MM-DD. An ISO timestamp would be a UTC
+      // instant, which shifts to the previous day when the email is formatted.
       const formattedData = {
         ...data,
-        preferredDates: data.preferredDates.map((date) => date.toISOString()),
+        preferredDates: data.preferredDates.map(formatLocalDate),
       };
 
       const response = await fetch("/api/contact", {
