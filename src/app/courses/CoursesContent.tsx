@@ -212,8 +212,8 @@ export default function CoursesContent() {
 
   const hasMultipleSlots = allTimelines.length > 1;
 
-  const adultPrice = preferences?.course_price_adult ?? 60;
-  const childPrice = preferences?.course_price_child ?? 30;
+  const adultPrice = preferences?.course_price_adult ?? 70;
+  const childPrice = preferences?.course_price_child ?? 35;
 
   const keyDetails = useMemo(() => [
     {

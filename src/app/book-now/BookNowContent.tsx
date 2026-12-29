@@ -503,7 +503,7 @@ export default function BookNowContent() {
                             Private course available for your group!
                           </p>
                           <p className="mt-1">
-                            For groups of {COURSE_DETAILS.privateGroupMinGuests} or more, we offer a private cooking experience. We can also be more flexible with dates — including days that may appear unavailable in the calendar.
+                            For groups of {COURSE_DETAILS.privateGroupMinGuests} or more, we offer a private cooking experience with a {COURSE_DETAILS.privateGroupDiscountPercent}% discount. We can also be more flexible with dates — including days that may appear unavailable in the calendar.
                           </p>
                           <p className="mt-1">
                             Send us a message and we&apos;ll arrange the perfect date for your group.
@@ -537,7 +537,7 @@ export default function BookNowContent() {
                         Private course available for your group!
                       </p>
                       <p className="mt-1 text-sm text-blue-700">
-                        For groups of {COURSE_DETAILS.privateGroupMinGuests} or more, we offer a private cooking experience. We can also be more flexible with dates — including days that may appear unavailable in the calendar.
+                        For groups of {COURSE_DETAILS.privateGroupMinGuests} or more, we offer a private cooking experience with a {COURSE_DETAILS.privateGroupDiscountPercent}% discount. We can also be more flexible with dates — including days that may appear unavailable in the calendar.
                       </p>
                       <p className="mt-1 text-sm text-blue-700">
                         Send us a message and we&apos;ll arrange the perfect date for your group.

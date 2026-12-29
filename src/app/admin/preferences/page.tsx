@@ -63,8 +63,8 @@ export default function PreferencesPage() {
   const [availableDays, setAvailableDays] = useState<number[]>([0, 1, 2, 3, 4, 5, 6]);
   const [defaultSpots, setDefaultSpots] = useState(8);
   const [monthlyTimeSlots, setMonthlyTimeSlots] = useState<MonthlyTimeSlot[]>(DEFAULT_TIME_SLOTS);
-  const [coursePriceAdult, setCoursePriceAdult] = useState(60);
-  const [coursePriceChild, setCoursePriceChild] = useState(30);
+  const [coursePriceAdult, setCoursePriceAdult] = useState(70);
+  const [coursePriceChild, setCoursePriceChild] = useState(35);
 
   // Date overrides state
   const [dateOverrides, setDateOverrides] = useState<DateOverride[]>([]);
@@ -98,8 +98,8 @@ export default function PreferencesPage() {
         setAvailableDays(p.available_days);
         setDefaultSpots(p.default_spots ?? 8);
         setMonthlyTimeSlots(p.monthly_time_slots ?? DEFAULT_TIME_SLOTS);
-        setCoursePriceAdult(p.course_price_adult ?? 60);
-        setCoursePriceChild(p.course_price_child ?? 30);
+        setCoursePriceAdult(p.course_price_adult ?? 70);
+        setCoursePriceChild(p.course_price_child ?? 35);
       }
     } catch (error) {
       console.error("Error loading preferences:", error);
