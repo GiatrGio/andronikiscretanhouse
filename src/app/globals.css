@@ -214,6 +214,21 @@ html {
   background-color: #bbf7d0 !important;
 }
 
+/* Opened by exception, outside the regular schedule */
+.booking-calendar__day--exception {
+  background-color: #ddd6fe !important;
+  color: #5b21b6 !important;
+}
+
+.booking-calendar__day--exception:hover {
+  background-color: #c4b5fd !important;
+}
+
+/* Closed by the regular schedule, but can be opened by exception */
+.booking-calendar__day--off:not(.react-datepicker__day--disabled) {
+  color: #6b7280;
+}
+
 /* Contact page calendar day colors */
 .contact-calendar__day--default {
   background-color: #dcfce7 !important;

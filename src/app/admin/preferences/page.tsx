@@ -8,6 +8,7 @@ import AdminHeader from "@/components/admin/AdminHeader";
 import { useAdmin } from "@/components/admin/AdminContext";
 import type { Preferences, DateOverride, MonthlyTimeSlot } from "@/lib/types/preferences";
 import { DEFAULT_TIME_SLOTS } from "@/lib/timeSlots";
+import { isDateInSchedule } from "@/lib/availability";
 
 const MONTHS = [
   { value: 1, label: "January" },
@@ -199,13 +200,31 @@ export default function PreferencesPage() {
     [dateOverrides]
   );
 
+  const isInSchedule = useCallback(
+    (date: Date): boolean =>
+      isDateInSchedule(date, {
+        season_start_month: seasonStartMonth,
+        season_start_day: seasonStartDay,
+        season_end_month: seasonEndMonth,
+        season_end_day: seasonEndDay,
+        available_days: availableDays,
+      }),
+    [seasonStartMonth, seasonStartDay, seasonEndMonth, seasonEndDay, availableDays]
+  );
+
+  // A date outside the schedule that an override opens for booking
+  const isOpenException = (override: DateOverride): boolean =>
+    override.available_spots !== 0 && !isInSchedule(new Date(override.date + "T00:00:00"));
+
   const handleDayClick = (date: Date | null) => {
     if (!date) return;
     const dateStr = formatLocalDate(date);
     const existing = getOverrideForDate(dateStr);
 
     setEditingDate(dateStr);
-    setEditSpots(existing?.available_spots !== null && existing?.available_spots !== undefined ? String(existing.available_spots) : "");
+    // Outside the schedule the form opens the day, so don't prefill a stored 0 (closed)
+    const spots = existing?.available_spots ?? null;
+    setEditSpots(spots === null || (spots === 0 && !isInSchedule(date)) ? "" : String(spots));
     setEditNote(existing?.note || "");
   };
 
@@ -279,27 +298,16 @@ export default function PreferencesPage() {
     }
   };
 
-  const isDayAvailable = useCallback(
-    (date: Date): boolean => {
-      const month = date.getMonth() + 1;
-      const day = date.getDate();
-      const dateVal = month * 100 + day;
-      const startVal = seasonStartMonth * 100 + seasonStartDay;
-      const endVal = seasonEndMonth * 100 + seasonEndDay;
-      if (dateVal < startVal || dateVal > endVal) return false;
-      const dayOfWeek = date.getDay();
-      if (!availableDays.includes(dayOfWeek)) return false;
-      return true;
-    },
-    [seasonStartMonth, seasonStartDay, seasonEndMonth, seasonEndDay, availableDays]
-  );
-
   const getDayClassName = useCallback(
     (date: Date): string => {
-      if (!isDayAvailable(date)) return "";
-
       const dateStr = formatLocalDate(date);
       const override = getOverrideForDate(dateStr);
+
+      if (!isInSchedule(date)) {
+        return override && override.available_spots !== 0
+          ? "booking-calendar__day--exception"
+          : "booking-calendar__day--off";
+      }
 
       if (!override) return "booking-calendar__day--default";
 
@@ -309,7 +317,7 @@ export default function PreferencesPage() {
       }
       return "booking-calendar__day--default";
     },
-    [getOverrideForDate, defaultSpots, isDayAvailable]
+    [getOverrideForDate, defaultSpots, isInSchedule]
   );
 
   const renderDayContents = useCallback(
@@ -322,20 +330,26 @@ export default function PreferencesPage() {
       const spots = override?.available_spots !== null && override?.available_spots !== undefined
         ? override.available_spots
         : defaultSpots;
+      const isOff = !isInSchedule(date) && (!override || spots === 0);
       const hasNote = override?.note ? true : false;
 
       return (
         <div className="flex flex-col items-center leading-tight">
           <span className="text-xs font-medium">{dayOfMonth}</span>
-          <span className="text-[10px] opacity-75">{spots === 0 ? "closed" : spots}</span>
+          <span className="text-[10px] opacity-75">{isOff ? "–" : spots === 0 ? "closed" : spots}</span>
           {hasNote && (
             <span className="w-1.5 h-1.5 rounded-full bg-blue-500 absolute top-0.5 right-0.5" />
           )}
         </div>
       );
     },
-    [getOverrideForDate, defaultSpots]
+    [getOverrideForDate, defaultSpots, isInSchedule]
   );
+
+  const editingOverride = editingDate ? getOverrideForDate(editingDate) : undefined;
+  const isEditingOffSchedule =
+    editingDate !== null && !isInSchedule(new Date(editingDate + "T00:00:00"));
+  const isEditingException = editingOverride !== undefined && isOpenException(editingOverride);
 
   if (isLoading) {
     return (
@@ -665,7 +679,7 @@ export default function PreferencesPage() {
               Booking Calendar
             </h2>
             <p className="text-sm text-[var(--color-charcoal-light)] mb-4">
-              Click on any day to set available spots, close the day, or add a note. Days show their spot count.
+              Click on any day to set available spots, close the day, or add a note. Days show their spot count. Click on a grey day to open it by exception, even if it is outside your season or weekly days.
             </p>
 
             {/* Legend */}
@@ -683,6 +697,10 @@ export default function PreferencesPage() {
                 <span className="text-[var(--color-charcoal-light)]">Closed</span>
               </div>
               <div className="flex items-center gap-2">
+                <span className="w-4 h-4 rounded bg-violet-200 border border-violet-300" />
+                <span className="text-[var(--color-charcoal-light)]">Opened by exception</span>
+              </div>
+              <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-blue-500" />
                 <span className="text-[var(--color-charcoal-light)]">Has note</span>
               </div>
@@ -697,17 +715,6 @@ export default function PreferencesPage() {
                   inline
                   monthsShown={2}
                   minDate={new Date()}
-                  filterDate={(date) => {
-                    const month = date.getMonth() + 1;
-                    const day = date.getDate();
-                    const dateVal = month * 100 + day;
-                    const startVal = seasonStartMonth * 100 + seasonStartDay;
-                    const endVal = seasonEndMonth * 100 + seasonEndDay;
-                    if (dateVal < startVal || dateVal > endVal) return false;
-                    const dayOfWeek = date.getDay();
-                    if (!availableDays.includes(dayOfWeek)) return false;
-                    return true;
-                  }}
                   dayClassName={getDayClassName}
                   renderDayContents={renderDayContents}
                   calendarClassName="booking-calendar-inner"
@@ -737,20 +744,27 @@ export default function PreferencesPage() {
                     </div>
 
                     <div className="space-y-4">
+                      {isEditingOffSchedule && (
+                        <p className="text-sm text-[var(--color-charcoal)] bg-violet-50 border border-violet-200 rounded-lg px-3 py-2">
+                          {isEditingException
+                            ? "This day is outside your regular schedule and is open by exception. Guests can book it."
+                            : "This day is closed in your regular schedule. Open it to let guests book this date only."}
+                        </p>
+                      )}
                       <div>
                         <label className="block text-sm font-medium text-[var(--color-charcoal)] mb-1">
                           Available Spots
                         </label>
                         <input
                           type="number"
-                          min={0}
+                          min={isEditingOffSchedule ? 1 : 0}
                           max={100}
                           placeholder={`Default (${defaultSpots})`}
                           value={editSpots}
                           onChange={(e) => setEditSpots(e.target.value)}
                           className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)] focus:outline-none focus:ring-2"
                         />
-                        <p className="mt-1 text-xs text-gray-500">Leave empty to use default ({defaultSpots}). Set to 0 to close.</p>
+                        <p className="mt-1 text-xs text-gray-500">Leave empty to use default ({defaultSpots}).{!isEditingOffSchedule && " Set to 0 to close."}</p>
                       </div>
 
                       <div>
@@ -769,25 +783,31 @@ export default function PreferencesPage() {
                       <div className="flex flex-wrap gap-2">
                         <button
                           onClick={saveCustomSpots}
-                          disabled={isSavingOverride}
+                          disabled={isSavingOverride || (isEditingOffSchedule && parseInt(editSpots, 10) === 0)}
                           className="px-4 py-2 bg-[var(--color-primary)] text-white rounded-lg hover:bg-[var(--color-primary-dark)] transition-colors disabled:opacity-50 text-sm"
                         >
-                          {isSavingOverride ? "Saving..." : "Save"}
+                          {isSavingOverride
+                            ? "Saving..."
+                            : isEditingOffSchedule && !isEditingException
+                            ? "Open This Day"
+                            : "Save"}
                         </button>
-                        <button
-                          onClick={closeDay}
-                          disabled={isSavingOverride}
-                          className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 text-sm"
-                        >
-                          Close Day
-                        </button>
-                        {getOverrideForDate(editingDate) && (
+                        {!isEditingOffSchedule && (
+                          <button
+                            onClick={closeDay}
+                            disabled={isSavingOverride}
+                            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 text-sm"
+                          >
+                            Close Day
+                          </button>
+                        )}
+                        {editingOverride && (
                           <button
                             onClick={resetDay}
                             disabled={isSavingOverride}
                             className="px-4 py-2 bg-gray-200 text-[var(--color-charcoal)] rounded-lg hover:bg-gray-300 transition-colors disabled:opacity-50 text-sm"
                           >
-                            Reset to Default
+                            {isEditingException ? "Remove Exception" : "Reset to Default"}
                           </button>
                         )}
                       </div>
@@ -816,6 +836,8 @@ export default function PreferencesPage() {
                           className={`flex items-center justify-between px-3 py-2 rounded-lg ${
                             override.available_spots === 0
                               ? "bg-red-50"
+                              : isOpenException(override)
+                              ? "bg-violet-50"
                               : override.available_spots !== null && override.available_spots < defaultSpots
                               ? "bg-amber-50"
                               : "bg-green-50"
@@ -834,6 +856,8 @@ export default function PreferencesPage() {
                               <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
                                 override.available_spots === 0
                                   ? "bg-red-200 text-red-800"
+                                  : isOpenException(override)
+                                  ? "bg-violet-200 text-violet-800"
                                   : override.available_spots !== null
                                   ? "bg-amber-200 text-amber-800"
                                   : "bg-green-200 text-green-800"
@@ -844,6 +868,9 @@ export default function PreferencesPage() {
                                   ? `${override.available_spots} spots`
                                   : `${defaultSpots} spots`}
                               </span>
+                              {isOpenException(override) && (
+                                <span className="text-xs text-violet-800">Exception</span>
+                              )}
                             </div>
                             {override.note && (
                               <div className="flex items-center gap-1 mt-1">

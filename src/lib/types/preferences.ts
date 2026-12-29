@@ -22,7 +22,7 @@ export interface Preferences {
 export interface DateOverride {
   id: string;
   date: string; // YYYY-MM-DD
-  available_spots: number | null; // NULL = use default, 0 = closed
+  available_spots: number | null; // NULL = use default, 0 = closed; non-zero also opens dates outside the schedule
   note: string | null;
   created_at: string;
 }

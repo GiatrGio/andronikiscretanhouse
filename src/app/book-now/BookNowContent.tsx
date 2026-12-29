@@ -11,6 +11,7 @@ import Button from "@/components/ui/Button";
 import { BOOKING_PARTNERS } from "@/lib/bookingPartners";
 import type { BookingPreferences, DateOverridePublic } from "@/lib/types/preferences";
 import { COURSE_DETAILS } from "@/lib/constants";
+import { isDateOpen } from "@/lib/availability";
 import { getTimeSlotForMonth, formatTimeSlotRange, formatMonthRange, formatTime24to12 } from "@/lib/timeSlots";
 
 // Format date to YYYY-MM-DD using local timezone (not UTC)
@@ -114,28 +115,10 @@ export default function BookNowContent() {
     minDate.setDate(minDate.getDate() + 2);
     if (date < minDate) return false;
 
-    // Check season (month/day comparison)
-    const month = date.getMonth() + 1; // 1-12
-    const day = date.getDate();
-    const { season_start_month, season_start_day, season_end_month, season_end_day, available_days } = preferences;
-
-    // Create comparable values (month * 100 + day)
-    const dateVal = month * 100 + day;
-    const startVal = season_start_month * 100 + season_start_day;
-    const endVal = season_end_month * 100 + season_end_day;
-
-    if (dateVal < startVal || dateVal > endVal) return false;
-
-    // Check day of week
-    const dayOfWeek = date.getDay(); // 0-6
-    if (!available_days.includes(dayOfWeek)) return false;
-
-    // Check if day is closed (available_spots === 0)
+    // An override for the date (closed, or opened by exception) wins over the schedule
     const dateStr = formatLocalDate(date);
     const override = dateOverrides.find((o) => o.date === dateStr);
-    if (override && override.available_spots === 0) return false;
-
-    return true;
+    return isDateOpen(date, preferences, override);
   }, [bookingPreferences]);
 
   // Render day contents with spot count for reduced days
